@@ -1,22 +1,27 @@
-"""Writes one BTC price call for tomorrow to /output/entry.txt."""
+"""Emit a single sharp BTC call for the next close."""
 
-import os
+from pathlib import Path
 
-TARGET_CLOSE = 51840
-CALL_DAY = "December 11"
-CATALYST = "shorts covering above $50,000 meet thin offers after today's rate-hike reclaim"
-
-
-def compose_call() -> str:
-    return f"BTC closes tomorrow, {CALL_DAY}, at ${TARGET_CLOSE:,}, as {CATALYST}."
+FORECAST = {
+    "date_label": "December 11",
+    "close_usd": 50180,
+    "driver": "shorts forced to cover after the $50,000 reclaim held",
+}
 
 
-def main() -> None:
-    assert len(compose_call()) <= 160
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as handle:
-        handle.write(compose_call() + "\n")
+def build_sentence(spec: dict) -> str:
+    price = f"${spec['close_usd']:,}"
+    return f"Tomorrow, {spec['date_label']}, BTC closes at {price} on {spec['driver']}."
+
+
+def emit() -> None:
+    text = build_sentence(FORECAST)
+    if len(text) > 160:
+        raise ValueError(f"entry too long: {len(text)}")
+    destination = Path("/output/entry.txt")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(text + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
-    main()
+    emit()
